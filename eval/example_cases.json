@@ -1,0 +1,21 @@
+[
+  {
+    "id": "sync-deletes-unfetched",
+    "head": "REPLACE_WITH_HEAD_SHA_OF_THE_CHANGE_THAT_HAD_THE_DEFECT",
+    "base": "REPLACE_WITH_ITS_BASE_SHA",
+    "expect": "defect",
+    "file": "src/contacts/sync.py",
+    "lines": [42, 58],
+    "scenario": "The sync fetches the first page of remote contacts (100 per page) and deletes every local contact missing from it, so an account with more than 100 contacts loses the rest on every sync.",
+    "scope": "Add a Sync now button that imports contacts from the connected address book. Out of scope: two-way sync, conflict resolution.",
+    "criteria": "1. Sync now imports new remote contacts.\n2. A contact deleted remotely is removed locally on the next sync.\n3. A failed sync leaves local contacts unchanged and shows an error."
+  },
+  {
+    "id": "settings-copy-clean",
+    "head": "REPLACE_WITH_HEAD_SHA_OF_A_CLEAN_REVIEWED_CHANGE",
+    "base": "REPLACE_WITH_ITS_BASE_SHA",
+    "expect": "clean",
+    "scope": "Rename the Preferences screen to Settings everywhere it appears. Out of scope: changing what the screen contains.",
+    "criteria": "1. Every menu item, title, and help text that said Preferences says Settings.\n2. The keyboard shortcut is unchanged."
+  }
+]
