@@ -1,9 +1,11 @@
 # Agent skills for shipping with coding agents
 
-Four Agent Skills and an eval harness for shipping changes with AI coding agents:
+Six Agent Skills and an eval harness for shipping changes with AI coding agents:
 
 - **[agent-engineering-rules](agent-engineering-rules/SKILL.md)**: working rules for coding agents (scope set by an approver, smallest complete change, no speculative abstraction) and a checklist of every surface a change must reach, named in the pull request description. Copy the rules into your `AGENTS.md` or `CLAUDE.md` and adapt them.
 - **[agent-waits](agent-waits/SKILL.md)**: every wait has a known end, a tracked wake source, and one terminal line. Includes `scripts/wait_pr.py`, a GitHub pull request waiter that needs only the `gh` CLI.
+- **[agent-task-recovery](agent-task-recovery/SKILL.md)**: picking a task back up after compaction, an interruption, or a restart. The latest request from the person sets the task, a summary grants no authority, live state is read before the first write, and the report names each delivery stage it reached. Includes a handoff template.
+- **[concurrent-agent-run-coordination](concurrent-agent-run-coordination/SKILL.md)**: several agents in one repository on one machine. One writer per checkout, reviewers on a copy of the head, separate build output and app instances per lane, stop only what you started, and read the remote before and after every publish.
 - **[independent-review](independent-review/SKILL.md)**: a blind code review by reviewers that did not write the change. The prompt carries the scope, the acceptance criteria, the engineering rules, and the diff, never the author's test results or conclusions. Eleven review passes, a fix-check prompt for corrections, clear blocking rules (over-engineering blocks; everything else is a proposal), and a cap of two rounds (a third only for a blocking defect on a risk path).
 - **[evidence-qa](evidence-qa/SKILL.md)**: acceptance QA split into gathering evidence (timestamped actions, full-resolution screenshots, accessibility reads, backend correlation) and a separate, blind, read-only assessment. The approver sees only the judgement calls and the checks the two agents disagree on. Its capture helpers in `evidence-qa/scripts/` are **macOS only**.
 - **[eval/](eval/)**: a harness that scores review prompts and reviewer models against past changes with known defects and clean changes.
@@ -17,13 +19,13 @@ Each skill is a folder with a `SKILL.md`. Copy the folder; keep its `references/
 **Claude Code:** copy it into `~/.claude/skills/` (all your projects) or `.claude/skills/` in a repository (that project only):
 
 ```bash
-cp -R agent-engineering-rules agent-waits independent-review evidence-qa ~/.claude/skills/
+cp -R agent-engineering-rules agent-waits agent-task-recovery concurrent-agent-run-coordination independent-review evidence-qa ~/.claude/skills/
 ```
 
 **Codex:** copy it into `~/.agents/skills/` (all your projects) or `.agents/skills/` in a repository (Codex also scans `.agents/skills` in the directory you launch it from and its parent, up to the repository root):
 
 ```bash
-cp -R agent-engineering-rules agent-waits independent-review evidence-qa ~/.agents/skills/
+cp -R agent-engineering-rules agent-waits agent-task-recovery concurrent-agent-run-coordination independent-review evidence-qa ~/.agents/skills/
 ```
 
 Both tools read the `name` and `description` in the frontmatter, and pick a skill when a task matches its description or when you name it. `agent-engineering-rules` and `independent-review` ship the same `references/engineering-defaults.md`; keep the two copies identical when you edit one.
