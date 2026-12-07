@@ -5,14 +5,14 @@ Four Agent Skills and an eval harness for shipping changes with AI coding agents
 - **[agent-engineering-rules](agent-engineering-rules/SKILL.md)**: working rules for coding agents (scope set by an approver, smallest complete change, no speculative abstraction) and a checklist of every surface a change must reach, named in the pull request description. Copy the rules into your `AGENTS.md` or `CLAUDE.md` and adapt them.
 - **[agent-waits](agent-waits/SKILL.md)**: every wait has a known end, a tracked wake source, and one terminal line. Includes `scripts/wait_pr.py`, a GitHub pull request waiter that needs only the `gh` CLI.
 - **[independent-review](independent-review/SKILL.md)**: a blind code review by reviewers that did not write the change. The prompt carries the scope, the acceptance criteria, the engineering rules, and the diff, never the author's test results or conclusions. Eleven review passes, a fix-check prompt for corrections, clear blocking rules (over-engineering blocks; everything else is a proposal), and a cap of two rounds (a third only for a blocking defect on a risk path).
-- **[evidence-qa](evidence-qa/SKILL.md)**: acceptance QA split into gathering evidence (timestamped actions, full-resolution screenshots, accessibility reads, backend correlation) and a separate, blind, read-only assessment. The approver sees only the judgement calls and the checks the two agents disagree on. Its capture helpers in `evidence-qa/scripts/` are **macOS only**.
+- **[evidence-qa](evidence-qa/SKILL.md)**: acceptance QA split into gathering evidence (timestamped actions, full-resolution screenshots, accessibility reads, backend correlation) and a separate, blind, read-only assessment. Includes [web exploration](evidence-qa/references/web.md), console/network observations, an issue taxonomy and a reproduction record; the executor does not assign final severity or pass/fail. The approver sees only judgement calls and disagreements. Browser guidance is tool-neutral; capture helpers in `evidence-qa/scripts/` are **macOS only**.
 - **[eval/](eval/)**: a harness that scores review prompts and reviewer models against past changes with known defects and clean changes.
 
 Extracted from how the AICoven team ships.
 
 ## Install
 
-Each skill is a folder with a `SKILL.md`. Copy the folder; keep its `references/` and `scripts/` beside it.
+Each skill is a folder with a `SKILL.md`. Copy the folder; keep its `references/`, `templates/` and `scripts/` beside it when present.
 
 **Claude Code:** copy it into `~/.claude/skills/` (all your projects) or `.claude/skills/` in a repository (that project only):
 
