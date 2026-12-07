@@ -1,45 +1,41 @@
 # Web observation record
 
-This is an executor's evidence record, not a pass/fail or severity report. Repeat the observation section for each action or finding. Use synthetic placeholders below; never insert credentials or private record bodies.
+The executor's record of what happened: no pass or fail. Repeat the observation section for each action or exploratory path. Use synthetic data only; never include credentials or private record contents.
 
-## Run identity
+## Run
 
-Run ID and evidence directory:
-Candidate/build and binding evidence:
+Run ID and directory:
+Build and its binding evidence:
 Environment and redacted origin:
-Browser/version, tab/session, role (no credentials):
-Viewport, device-pixel ratio and capture capability:
-Allowed scope and writes:
-Criterion/check IDs and separately marked exploratory paths:
+Browser and version, tab or session, role (no credentials):
+Viewport and device-pixel ratio:
+Permitted writes:
+Checks, and exploratory paths marked as such:
 
 ## Observation <ID>
 
-Check/criterion or exploratory path:
-Redacted URL/location:
-Preconditions and synthetic fixture references:
-Expectation and its source, or open question:
+Check or exploratory path:
+Redacted URL:
+Preconditions and synthetic data used:
+Expected, and where that comes from (or the open question):
 
-| Step | Action | UTC before | UTC after | Actual observation | Evidence files |
+| Step | Action | UTC before | UTC after | What happened | Evidence files |
 | --- | --- | --- | --- | --- | --- |
 | 1 | <exact action> | <timestamp> | <timestamp> | <observed state only> | <relative paths> |
 
-Reproduction attempts and differing outcomes:
-Console baseline and new relevant entries (redacted):
-Network method/status/timing and allowed correlation IDs (no headers/bodies):
-Screenshot type, pixel dimensions, viewport/scroll state and filenames:
-Live DOM/accessibility excerpt filename:
-Capture/tool failures, retries and evidence limits:
-Privacy/redaction notes:
-Possible related observation IDs (not a deduplication verdict):
+Attempts to reproduce, and any that differed:
+Console: baseline and new entries (redacted):
+Network: method, status, duration, permitted correlation IDs (no headers or bodies):
+Screenshots: capture type, pixel dimensions, viewport, scroll position, filenames:
+DOM and accessibility reads: filenames:
+Capture or tool failures, retries, and limits of the evidence:
+Redactions:
+Related observations:
 
 ## Coverage and run issues
 
-Pages/flows exercised:
-Inputs, keyboard and viewport combinations exercised:
-Not exercised and why:
-Safety/authentication/instrumentation blockers:
-Unresolved expectation questions:
-
-## Handoff
-
-The independent assessor reads raw observations first, then the draft packet. Assessed findings, severity, deduplication and readiness belong to that later stage and must not be prefilled in this executor record. The orchestrator incorporates the results in the parent skill's evidence packet and decision sheet.
+Pages and flows exercised:
+Inputs, keyboard paths, and viewports exercised:
+Not exercised, and why:
+Sign-in, safety, or instrumentation blockers:
+Open questions about what was expected:
