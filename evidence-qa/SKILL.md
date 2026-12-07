@@ -1,6 +1,6 @@
 ---
 name: evidence-qa
-description: Run acceptance QA on a candidate build as evidence gathering plus a separate blind assessment. One agent runs each check and records timestamped, full-resolution evidence without judging it; a separate read-only session decides whether the evidence establishes each acceptance criterion; the approver sees only the judgement calls and the checks the two agents disagree on. Use when a change needs QA in a running app (UI journeys, screenshots, accessibility reads, backend correlation) before it is accepted, or when you need to assemble or assess a QA evidence packet. The capture helpers in scripts/ are macOS-only.
+description: Run acceptance QA on a candidate build, in a native app or a web app, as evidence gathering plus a separate blind assessment. One agent runs each check and records timestamped, full-resolution evidence without judging it; a separate read-only session decides whether the evidence establishes each acceptance criterion; the approver sees only the judgement calls and the checks the two agents disagree on. Use when a change needs QA in a running app or website (UI journeys, screenshots, accessibility reads, console and network records, backend correlation) before it is accepted, or when you need to assemble or assess a QA evidence packet. The capture helpers in scripts/ are macOS-only; a web app uses the browser tooling you have.
 ---
 
 # Evidence QA
@@ -13,6 +13,8 @@ QA here is two jobs done by two different sessions:
 The **orchestrator** (the agent that delivered the change) writes the packet of checks, runs them as the executor or hands the UI steps to a separate driver agent, correlates the observations with backend evidence, sorts each check as clear-cut or a judgement call, and assembles one evidence packet. The **approver** (the person who accepts the change) sees a decision sheet with only the judgement calls and any check the two agents still disagree on; clear-cut checks sit in a digest below it.
 
 The assessment is a readiness verdict, not acceptance. The approver accepts.
+
+**Web apps:** read [references/web.md](references/web.md) before writing the packet. It covers the browser target, binding a site to its build, console and network evidence, and scoped exploration, and where it differs from a standing rule below for a browser target, it applies.
 
 **Pin the models.** Choose the model for a driver and for the assessor, and pass each explicitly on every run. If you rely on a tool's default, an update to that default silently changes your QA, and two candidates' QA stop being comparable.
 
@@ -34,7 +36,7 @@ Every run gets a new directory, for example `~/qa-evidence/<change>/run-K/` (K =
 These apply to every run, whether the orchestrator executes the checks itself or hands them to a driver. The packet adds its target, safety limits, and checks.
 
 1. **Evidence only.** Report exactly what you observe, including anything unexpected. Do not judge pass or fail.
-2. **One target.** Act only on the app instance the packet names by path and process id. Verify the path and pid. Binding them to the candidate SHA and backend is the orchestrator's job; a driver does not report the binding as unverified.
+2. **One target.** Act only on the app instance the packet names by path and process id, and verify both; for a web app, only on the origin, tab, and role the packet names. Binding them to the candidate SHA and backend is the orchestrator's job; a driver does not report the binding as unverified.
 3. **Timestamps.** Run `date -u +%H:%M:%S` immediately **before and after** every action, and report both. The server clock is the reference for timing; your timestamps only locate the action.
 4. **Screenshots.** Capture full-resolution images of the app window with the capture helper ([references/macos.md](references/macos.md) on macOS). Menus and popovers open over the window are included, so capture a menu while it is open. Anything drawn outside the window's rectangle is cut off; if a menu extends past the window edge, say so and quote the cut-off items from the accessibility tree. Do not save a computer-use tool's own screenshots as evidence: they are downscaled. If a capture fails, report the error and quote the relevant accessibility text instead. **Never overwrite a file:** if the name is taken, add `-2`, `-3`, … and report the name you used.
 5. **Quote UI text exactly** as shown, from the live accessibility tree where possible.
@@ -53,7 +55,7 @@ Save every raw observation the report relies on (accessibility dumps, clipboard 
 - **Check 0 (preflight):** confirm the pid and path, walk the navigation every check uses without sending anything, and take one capture that must come back at full window size.
 - **Per check:** preconditions, exact steps, screenshot points with filenames, and the named alternative outcomes (A, B, C, …) the executor reports against. Outcomes describe visible state only; time limits and ordering come from the server clock, never from the executor's timestamps.
 - **Qualifying condition:** the backend state that must hold for the check to count at all, such as a terminal `cancelled` state for a cancel check, or a job still running after relaunch for a reattach check. The executor cannot see it; the orchestrator evaluates it.
-- **Shell commands:** list the commands the executor may run: the capture and accessibility helpers, writing clipboard diagnostics to a file in the run directory, and reading the run directory's own files.
+- **Executor permissions:** list the commands the executor may run: the capture and accessibility helpers, writing clipboard diagnostics to a file in the run directory, and reading the run directory's own files. For a web app, list the browser operations instead ([references/web.md](references/web.md)).
 - **Decisive observation:** name the screenshot or accessibility read that settles the criterion. If nothing the executor can observe settles it, change the check.
 - **Design for the executor's latency:** an agent's action or read takes 10 to 35 seconds. Make the window for the scenario far longer than that (for example, a response long enough that a cancel lands mid-run). Never ask for "immediately". Sub-second targets belong to instrumentation or a post-merge smoke test, not to an agent driving the UI.
 - **Timing-critical screenshots** are the orchestrator's: watch the backend for the triggering event (first stored output, a cancel request) and run the capture helper against the same pid at that moment, while the driver drives the journey.
@@ -149,7 +151,7 @@ A check the agents still disagree on goes on the decision sheet marked **not agr
 
 By default the orchestrator executes the checks itself, in its own session, with its tool permissions limited to the helper scripts, `date`, writing clipboard diagnostics into the run directory, and reading the run directory. This is the safer setup: your agent's permission system still governs every command.
 
-You can instead hand the UI steps to a separate driver session, which returns an observation record (its report and screenshots) and nothing else. The driver reads the standing rules above, then the packet. A driver that runs as a background `codex exec` needs more access than the default sandbox gives; [references/macos.md](references/macos.md) has the command, why each flag is needed, and the warning that comes with it. Read that section before choosing this route.
+You can instead hand the UI steps to a separate driver session, which returns an observation record (its report and screenshots) and nothing else. The driver reads the standing rules above, then the packet. A driver that runs as a background `codex exec` needs more access than the default sandbox gives; [references/macos.md](references/macos.md) has the command, why each flag is needed, and the warning that comes with it. Read that section before choosing this route. That access is for native capture; a browser driver does not need it ([references/web.md](references/web.md)).
 
 ## Optional: an app diagnostics command
 
