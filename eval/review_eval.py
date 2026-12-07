@@ -29,9 +29,13 @@ one finding per paragraph). A positive is caught when a finding cites the
 case's file (its path, or its bare name) followed by a line (`file:N`,
 `file:~N`, `file:N-M`, `file:LN`, `file#LN`, `file, line N`, also inside a
 markdown link) inside the case's line range widened by --window lines on each
-side. On a negative, every finding is a false positive. A reviewer run that
-fails, times out, writes no VERDICT line, or has no BLOCKING FINDINGS section is
-an error for that case, not a miss; so is a case whose setup fails.
+side. When no finding does, the positive is unreadable if a finding names the
+file but cites no line in it in one of those forms, and missed otherwise; while
+any positive is unreadable, the reviewer's recall is withheld, so a change in
+the scorer cannot pass for a change in the reviewer. On a negative, every
+finding is a false positive. A reviewer run that fails, times out, writes no
+VERDICT line, or has no BLOCKING FINDINGS section is an error for that case,
+not a miss; so is a case whose setup fails.
 
 Outputs, filled prompts and summary.json go under DIR/<run id>/.
 """
@@ -233,31 +237,46 @@ def blocking_findings(output: str) -> list[str]:
     return findings
 
 
-def cites(finding: str, file: str, lines: list[int], window: int) -> bool:
-    """True when `finding` cites `file` (its path or bare name) followed by a
-    line (`:N`, `:~N`, `:N-M`, `:LN`, `#LN`, `, line N`, ` line N`) inside `lines`
-    widened by `window`."""
-    low, high = lines[0] - window, lines[1] + window
-    name = re.escape(file)
+def file_pattern(file: str) -> str:
+    """`file` as its path or its bare name."""
     base = re.escape(file.rsplit("/", 1)[-1])
+    return rf"(?:{re.escape(file)}|(?<![\w./-]){base})"
+
+
+def cited_lines(finding: str, file: str) -> list[tuple[int, int]]:
+    """The line ranges `finding` cites in `file` (its path or bare name)
+    followed by a line: `:N`, `:~N`, `:N-M`, `:LN`, `#LN`, `, line N`,
+    ` line N`."""
     pattern = re.compile(
-        rf"(?:{name}|(?<![\w./-]){base})`?"
+        file_pattern(file) + r"`?"
         r"(?::~?L?|#L|(?i:,?\s+lines?\s+))(\d+)(?:[-–]L?(\d+))?"
     )
-    for match in pattern.finditer(finding):
-        start = int(match.group(1))
-        end = int(match.group(2) or start)
-        if start <= high and end >= low:
-            return True
-    return False
+    return [
+        (int(m.group(1)), int(m.group(2) or m.group(1)))
+        for m in pattern.finditer(finding)
+    ]
 
 
 def score(case: dict, output: str, window: int) -> dict:
+    """A negative's findings are all false positives. A positive is caught when
+    a finding cites the case's file at a line inside its range widened by
+    `window`; when none does, it is unreadable if a finding names the file but
+    cites no line in it the scorer can read, and missed otherwise."""
     findings = blocking_findings(output)
     if case["expect"] == "clean":
         return {"false_positives": len(findings), "findings": findings}
-    caught = any(cites(f, case["file"], case["lines"], window) for f in findings)
-    return {"caught": caught, "findings": findings}
+    low, high = case["lines"][0] - window, case["lines"][1] + window
+    caught = any(
+        start <= high and end >= low
+        for f in findings
+        for start, end in cited_lines(f, case["file"])
+    )
+    unreadable = not caught and any(
+        re.search(file_pattern(case["file"]) + r"(?!\w)", f)
+        and not cited_lines(f, case["file"])
+        for f in findings
+    )
+    return {"caught": caught, "unreadable": unreadable, "findings": findings}
 
 
 # Running
@@ -380,7 +399,10 @@ def describe(result: dict) -> str:
     if "error" in result:
         return f"error ({result['error']})"
     if "caught" in result:
-        state = "caught" if result["caught"] else "missed"
+        state = "caught" if result["caught"] else (
+            "unreadable: names the file, no line it can read"
+            if result["unreadable"] else "missed"
+        )
         return f"{state}, {len(result['findings'])} blocking"
     return f"{result['false_positives']} false positive(s)"
 
@@ -415,12 +437,16 @@ def summarize(cases: list[dict], reviewers: list[dict], results: dict) -> dict:
             c for c in cases if c["expect"] == "clean" and "error" not in rows[c["id"]]
         ]
         caught = sum(rows[c["id"]]["caught"] for c in positives)
+        unreadable = sum(rows[c["id"]]["unreadable"] for c in positives)
         summary[name] = {
             "variant": reviewer["variant"],
             "command": reviewer["command"],
             "caught": caught,
+            "unreadable": unreadable,
             "positives_run": len(positives),
-            "recall": caught / len(positives) if positives else None,
+            # Withheld while a case is unreadable, so a scorer change cannot
+            # pass for a change in the reviewer.
+            "recall": caught / len(positives) if positives and not unreadable else None,
             "false_positives": sum(rows[c["id"]]["false_positives"] for c in negatives),
             "negatives_with_false_positive": sum(
                 rows[c["id"]]["false_positives"] > 0 for c in negatives
@@ -567,9 +593,16 @@ def main() -> int:
     (run_dir / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     for reviewer in reviewers:
         s = summary[reviewer["name"]]
-        recall = "n/a" if s["recall"] is None else f"{s['recall']:.0%}"
+        if s["unreadable"]:
+            recall = (
+                f"recall withheld ({s['unreadable']} of {s['positives_run']} positives "
+                f"unreadable: read those outputs; {s['caught']} caught)"
+            )
+        else:
+            percent = "n/a" if s["recall"] is None else f"{s['recall']:.0%}"
+            recall = f"recall {s['caught']}/{s['positives_run']} ({percent})"
         print(
-            f"{reviewer['name']}: recall {s['caught']}/{s['positives_run']} ({recall}), "
+            f"{reviewer['name']}: {recall}, "
             f"false positives {s['false_positives']}, negatives with a blocking finding "
             f"{s['negatives_with_false_positive']}/{s['negatives_run']}, errors {s['errors']}"
         )

@@ -37,7 +37,8 @@ The skills tell an agent to run other models (for example `codex exec` or `claud
 `eval/review_eval.py` runs each reviewer on a set of cases and reports, per reviewer:
 
 - **recall**: of the heads with a known defect, how many the reviewer reported as a blocking finding citing the defect's file and a line within its range (widened by `--window` lines, 15 by default);
-- **false positives**: blocking findings on clean heads.
+- **false positives**: blocking findings on clean heads;
+- **unreadable**: heads with a known defect where no finding cites a line in the defect's range, but a finding names the defect's file without a line in a form the scorer reads (for example "around line 145"). While any head is unreadable, the reviewer's recall is withheld: read those outputs and score them by hand or fix the scorer, so a change in the scorer cannot pass for a change in the reviewer.
 
 Use it when you change `independent-review/references/prompts.md`, how a reviewer is run, or a reviewer model: run the same cases with the unchanged version and with the change, and compare.
 
